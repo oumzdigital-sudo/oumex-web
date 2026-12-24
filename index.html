@@ -2033,10 +2033,13 @@ dialog.legal::backdrop{background:rgba(2,10,6,.78);backdrop-filter:blur(4px)}
   "use strict";
 
   /* Envío de solicitudes (formulario «solicitud»):
-     La web vive en Cloudflare Pages, pero el formulario sigue
+     La web vive en GitHub Pages, pero el formulario sigue
      registrándose en Netlify Forms: POST urlencoded a
      https://oumex.netlify.app/ sin abrir el correo del visitante.
-     El éxito solo se muestra si el servidor responde OK. */
+     Va en modo «no-cors»: la petición sale aunque la respuesta
+     sea opaca y no se pueda leer; el éxito se muestra cuando
+     la petición se completa y el aviso de fallo solo si hay
+     un error de red. */
   var EMAIL_DESTINO_OUMEX = "oumex29@gmail.com";
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -2477,21 +2480,20 @@ dialog.legal::backdrop{background:rgba(2,10,6,.78);backdrop-filter:blur(4px)}
 
     fetch("https://oumex.netlify.app/", {
       method: "POST",
+      mode: "no-cors",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams(payload).toString(),
       signal: controller ? controller.signal : undefined
-    }).then(function(res){
-      if (res.ok) {
-        showNotice(false,
-          "solicitud enviada. te responderemos pronto.",
-          "Tu solicitud ha quedado registrada. Te responderé a " + v.correo + " en cuanto la lea. Gracias por escribir a OUMEX.",
-          false);
-        form.reset();
-        document.getElementById("consentBox").classList.remove("invalid");
-        refreshSummary();
-      } else {
-        falloEnvio();
-      }
+    }).then(function(){
+      /* Respuesta opaca (no-cors): no se puede leer el estado,
+         pero la petición llegó. Solo un error de red cae en catch. */
+      showNotice(false,
+        "solicitud enviada. te responderemos pronto.",
+        "Tu solicitud ha quedado registrada. Te responderé a " + v.correo + " en cuanto la lea. Gracias por escribir a OUMEX.",
+        false);
+      form.reset();
+      document.getElementById("consentBox").classList.remove("invalid");
+      refreshSummary();
     }).catch(function(){
       falloEnvio();
     }).then(function(){
